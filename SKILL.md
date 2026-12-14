@@ -1,22 +1,21 @@
 ---
 name: agent-wrapped
-description: Make the person's "Agent Wrapped" for the year, a 34-second vertical video of their year with Claude Code (days active, prompts, tokens, top tools, peak hour, languages, agent type), counted from the Claude Code logs on this machine. Use when someone asks for their Agent Wrapped, a year-in-review or recap of their Claude Code usage, or a Wrapped-style video of their coding with Claude.
+description: Make the person's "Agent Wrapped", a Wrapped-style vertical video of their year with their AI coding agent (Claude Code, Codex or Gemini CLI), counted from the logs on this computer. Use when someone asks for their Agent Wrapped, a year in review, or a recap video of their agent use.
 ---
 
 # Agent Wrapped
 
-Makes `out/agent-wrapped.mp4` (1080×1920, 34 s, with music) from the Claude Code logs on this machine. Everything runs locally; nothing is uploaded.
+Run one command from any folder and give the person the video file it prints:
 
-## Steps
+```bash
+npx -y github:harshit-pi/agent-wrapped-skill
+```
 
-1. In this skill's folder: `npm install` and `npx playwright install chromium` (once). ffmpeg must be on the PATH (`brew install ffmpeg`).
-2. `npm run stats` writes `out/stats.json`. Read it and tell the person the headline numbers. If they look low:
-   - Claude Code deletes logs older than `cleanupPeriodDays` (30 days by default), so the earliest month in `months` is as far back as the video can count. Say so plainly.
-   - Sessions in temp folders and scripts that open 20+ sessions with the same first prompt are left out (`scriptedSessionsSkipped`).
-   - `YEAR=2025 npm run stats` counts another year.
-3. `npm run music`, then `node scripts/render.mjs --check 1.5 5.5 9.5 13.5 17.5 21.5 25.5 28.5 33` and look at the stills in `out/` for cut-off or overlapping text before rendering the whole thing.
-4. `npm run render` writes `out/agent-wrapped.mp4` (about a minute). Send it to the person.
+Or, from this skill's folder, `npm install` once and then `node bin/agent-wrapped.mjs`.
 
-## Privacy
+- The agent running it is detected. Pass `--agent claude|codex|gemini` if the person asks for another one, and `--year 2025` for another year.
+- Don't ask the person anything first. If it prints that no sessions were found, tell them that, and that they can export their chat-app data and run it with `--from <export.zip>`.
+- It takes about a minute. Send the video when it's done, with a one-line summary from the numbers it printed.
+- If the numbers look low, the likely reason is that Claude Code deletes logs after `cleanupPeriodDays` (30 by default). Say so plainly.
 
-`scripts/stats.mjs` keeps counts only. Prompts, replies, file names, paths, project names and account details never reach `out/stats.json` or the video. Connector (MCP) tools are counted as one "Connectors" group, so no service names appear. Don't add anything to the video that would identify the person, their employer or their projects unless they ask.
+Privacy: everything runs locally. Only counts and one short typed phrase (2–6 plain words, no names, numbers or links) are written out. Don't add anything that identifies the person, their employer or their projects.

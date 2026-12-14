@@ -2,7 +2,8 @@
 // on F–Dm–Bb–C, so every scene cut (each 2 s bar) lands on the one. Writes out/music.wav.
 import { mkdirSync, writeFileSync } from "node:fs";
 
-const LEN = Number(process.env.LEN ?? 34), RATE = 44100, BPM = 120;
+export function music(LEN) {
+const RATE = 44100, BPM = 120;
 const beat = 60 / BPM, bar = beat * 4, n = Math.round(LEN * RATE);
 const L = new Float32Array(n), R = new Float32Array(n);
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -61,5 +62,7 @@ for (let i = 0; i < n; i++) {
   buf.writeInt16LE(Math.round(R[i] * norm * 32767), 46 + i * 4);
 }
 mkdirSync(new URL("../out/", import.meta.url), { recursive: true });
-writeFileSync(new URL("../out/music.wav", import.meta.url), buf);
-console.log("→ out/music.wav", LEN, "s");
+const file = new URL("../out/music.wav", import.meta.url).pathname;
+writeFileSync(file, buf);
+return file;
+}

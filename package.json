@@ -2,14 +2,18 @@
   "name": "agent-wrapped",
   "private": true,
   "type": "module",
-  "description": "Your year with Claude Code as a 30-second vertical video. Counts only, made on your machine.",
+  "description": "Your year with your AI agent (Claude, Codex or Gemini) as a Wrapped-style video. One command, counted on your machine.",
   "scripts": {
-    "stats": "node scripts/stats.mjs",
-    "music": "node scripts/music.mjs",
-    "render": "node scripts/render.mjs",
-    "make": "node scripts/stats.mjs && node scripts/music.mjs && node scripts/render.mjs"
+    "make": "node bin/agent-wrapped.mjs"
   },
   "dependencies": {
-    "playwright": "1.65.1"
+    "playwright": "1.65.1",
+    "ffmpeg-static": "5.3.0"
+  },
+  "bin": {
+    "agent-wrapped": "bin/agent-wrapped.mjs"
+  },
+  "engines": {
+    "node": ">=22.15"
   }
 }
