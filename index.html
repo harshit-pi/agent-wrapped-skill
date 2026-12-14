@@ -17,6 +17,9 @@
   .btn { font-family: inherit; font-weight: 800; font-size: 18px; border: 0; border-radius: 999px; padding: 16px 26px; background: #fff; color: #1d0f5c;
     cursor: pointer; text-decoration: none; text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
   .btn.pink { background: #ff5ca8; color: #14082e; }
+  #b-end { flex-wrap: wrap; max-width: 520px; margin: 0 auto; }
+  #b-end .btn { flex: 1; padding: 16px 10px; white-space: nowrap; }
+  #b-end .ig { flex-basis: 100%; color: #fff; background: linear-gradient(90deg, #f58529, #dd2a7b 50%, #8134af); }
   .btn.lime { background: #d6ff3f; color: #1d0f5c; }
   .hide { display: none !important; }
   #note { position: fixed; top: max(18px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.6);
@@ -59,6 +62,7 @@
   <div id="note" class="hide"></div>
   <div class="btns" id="b-start"><button class="btn lime" id="play">Make my video ▶</button></div>
   <div class="btns hide" id="b-end">
+    <button class="btn ig" id="ig">Share to Instagram</button>
     <button class="btn lime" id="save">Save video</button>
     <button class="btn" id="replay">Replay</button>
     <a class="btn pink" href="./" target="_blank">Make yours</a>
@@ -413,6 +417,15 @@ async function save() {
   a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); a.remove();
 }
 
+// Instagram from a web page: the share sheet lists it (Stories, Reels, Feed). The link is copied
+// first, so a link sticker is one paste.
+async function instagram() {
+  try { await navigator.clipboard.writeText(SITE); } catch {}
+  note("Link copied: add a Link sticker and paste it");
+  setTimeout(() => note(""), 6000);
+  await save();
+}
+
 // ---------- start ----------
 window.agentWrapped = { parse, plan: () => plan(), draw, setData: (d) => { D = d; plan(); return DURATION; } };
 if (location.hash.length > 3) {
@@ -422,6 +435,7 @@ if (location.hash.length > 3) {
   document.getElementById("play").onclick = play;
   document.getElementById("replay").onclick = play;
   document.getElementById("save").onclick = save;
+  document.getElementById("ig").onclick = instagram;
 } else {
   document.getElementById("home").classList.remove("hide");
   document.getElementById("prompt").textContent = PROMPT;
