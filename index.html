@@ -39,12 +39,12 @@
 <div id="home" class="hide">
   <div class="in">
     <h1>Agent<br>Wrapped</h1>
-    <p>Your year with your AI, as a video for your story. Paste one prompt into ChatGPT, Claude or Gemini, tap the link it sends back, save the video.</p>
+    <p>Your year with your AI, as a video for your story. Paste one prompt into ChatGPT, Claude, Gemini or your coding agent, tap the link it sends back, save the video.</p>
     <img src="docs/preview.jpg" alt="">
     <div class="apps">
       <a class="btn lime" id="go-chatgpt" target="_blank">Make mine in ChatGPT</a>
       <a class="btn pink" id="go-claude" target="_blank">Make mine in Claude</a>
-      <button class="btn" id="copy">Copy the prompt (for Gemini or any app)</button>
+      <button class="btn" id="copy">Copy the prompt (Gemini, Claude Code, Codex, any app)</button>
     </div>
     <pre id="prompt"></pre>
     <small>Everything stays in the link and on your phone. Nothing is uploaded.</small>
@@ -66,15 +66,18 @@
 <script>
 const SITE = "https://harshit-pi.github.io/agent-wrapped-skill/";
 const YEAR = new Date().getFullYear();
-const PROMPT = `Make my Agent Wrapped ${YEAR}. Use your memory and our past chats (search them if you can) to fill in, then reply with only the filled-in link below as a tappable link. Don't ask me anything first.
+const PROMPT = `Make my Agent Wrapped ${YEAR}. Don't ask me anything first.
 
+If you can run commands on my computer, run: npx -y github:harshit-pi/agent-wrapped-skill
+and give me the link it prints.
+
+Otherwise, use your memory and our past chats (search them if you can) to fill in the link below, and reply with only that link, as a tappable link:
 a = your name: ChatGPT, Claude or Gemini
 ch = roughly how many chats we've had this year (a number)
 g = my 3 top topics, 1–2 words each, with a rough % each
 sg = the thing I ask you most, as a short quote of 2–6 words
 ff = one funny, true fact about how I use you, under 12 words
 pn = my user type as "The …" (2–3 words), pl = why, under 9 words
-
 No names of people, companies or places. Write spaces as %20.
 
 ${SITE}#a=NAME&y=${YEAR}&ch=NUMBER&g=Topic:40,Topic:30,Topic:20&sg=QUOTE&ff=FACT&pn=TYPE&pl=WHY`;
