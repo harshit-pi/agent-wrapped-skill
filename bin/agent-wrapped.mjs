@@ -48,17 +48,19 @@ const link = SITE + "#" + q.toString().replace(/\+/g, "%20");
 console.error(`${s.agent} ${year}: ${s.sessions} sessions, ${s.prompts} prompts, ${s.activeDays} days.`);
 // The counts are done; the fun lines need the agent's own judgement of the person, so it adds them.
 console.log(`Counted. Now add the fun part yourself: from what you know of me (memory, these sessions, this computer's
-project notes), append the fields below to this link. Be specific to me, playful and kind: I'll post it publicly.
+project notes), append the fields below to this link. Every line must point to something real we did together,
+specific enough that I'd say "how did you know?". No generic compliments. Playful and kind: I'll post it publicly.
 Nothing sensitive (health, money, relationships, politics, religion, work secrets), no names of people, companies or places.
 Spaces as %20.
   w = one word that describes me; wy = why, under 10 words
   c = my year as 3 short chapters, 2–4 words each, split with |
-  rs = a gentle roast of me, under 16 words
+  o = my habits as 8 phone apps: each an emoji + a 1–2 word app name, add :N for a funny badge count on a few, split with |
+  rs = a roast like a stand-up one-liner: a real habit of mine as the setup, then a punchline sentence. Funny, light and affectionate, like a friend teasing me; never harsh. Under 18 words
   rel = our relationship status, 2–4 words
   pr = your prediction for my ${year + 1}, under 12 words
 Then give me only the finished link as a Markdown link: [Open my Agent Wrapped](link)
 
-${link}&w=WORD&wy=WHY&c=ONE|TWO|THREE&rs=ROAST&rel=STATUS&pr=PREDICTION`);
+${link}&w=WORD&wy=WHY&c=ONE|TWO|THREE&o=EMOJI%20App:N|EMOJI%20App&rs=ROAST&rel=STATUS&pr=PREDICTION`);
 if (args.open) {
   const cmd = process.platform === "darwin" ? "open" : process.platform === "win32" ? "explorer" : "xdg-open";
   try { spawn(cmd, [link], { stdio: "ignore", detached: true }).on("error", () => {}).unref(); } catch {}

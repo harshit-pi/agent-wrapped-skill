@@ -87,19 +87,32 @@ const PROMPT = `Make my Agent Wrapped ${YEAR}. Don't ask me anything first.
 If you are a coding agent on my own computer (Claude Code, Codex, Gemini CLI), run: npx -y github:harshit-pi/agent-wrapped-skill
 and do what it prints.
 
-In a chat app, or if that command finds no sessions, don't run anything. Use your memory and our past chats (search them if you can) and fill in the link below. Be specific to me, playful and kind: I'll post this publicly. Nothing sensitive (health, money, relationships, politics, religion, work secrets) and no names of people, companies or places.
+In a chat app, or if that command finds no sessions, don't run anything. Use your memory and our past chats (search them if you can) and fill in the link below. Every line must point to something real we did together (a project, a habit, a running joke), specific enough that I'd say "how did you know?". No generic compliments. Playful and kind: I'll post this publicly. Nothing sensitive (health, money, relationships, politics, religion, work secrets) and no names of people, companies or places.
 w = one word that describes me; wy = why, under 10 words
 c = my year as 3 short chapters, 2–4 words each, split with |
 sg = what I ask you most, a 2–6 word quote
-rs = a gentle roast of me, under 16 words
+o = my habits as 8 phone apps: each an emoji + a 1–2 word app name, add :N for a funny badge count on a few, split with |
+rs = a roast like a stand-up one-liner: a real habit of mine as the setup, then a punchline sentence. Funny, light and affectionate, like a friend teasing me; never harsh. Under 18 words
 rel = our relationship status, 2–4 words
 pr = your prediction for my ${YEAR + 1}, under 12 words
 ch = roughly how many chats we've had this year
 Write spaces as %20. Reply with only this Markdown link, so it can be tapped: [Open my Agent Wrapped](the filled-in link)
 
-${SITE}#a=YOUR_NAME&y=${YEAR}&ch=NUMBER&w=WORD&wy=WHY&c=ONE|TWO|THREE&sg=QUOTE&rs=ROAST&rel=STATUS&pr=PREDICTION`;
+${SITE}#a=YOUR_NAME&y=${YEAR}&ch=NUMBER&w=WORD&wy=WHY&c=ONE|TWO|THREE&o=EMOJI%20App:N|EMOJI%20App&sg=QUOTE&rs=ROAST&rel=STATUS&pr=PREDICTION`;
 
 // ---------- data from the link ----------
+// "🎸 Untuned:3" → icon, name, badge
+function parseApp(x) {
+  x = x.trim().replace(/[<>]/g, "");
+  if (!x) return null;
+  const seg = window.Intl && Intl.Segmenter ? [...new Intl.Segmenter().segment(x)].map((g) => g.segment) : [...x];
+  const icon = /\p{Extended_Pictographic}/u.test(seg[0]) ? seg[0] : "✨";
+  let rest = (icon === seg[0] ? seg.slice(1).join("") : x).trim();
+  const m = rest.match(/:\s*(\d{1,4})\s*$/);
+  const badge = m ? +m[1] : 0;
+  if (m) rest = rest.slice(0, m.index).trim();
+  return { icon, name: rest.slice(0, 14) || "App", badge };
+}
 function parse(hash) {
   const q = new URLSearchParams(hash.replace(/^#/, ""));
   const num = (k) => { const v = parseFloat(String(q.get(k) ?? "").replace(/[^\d.]/g, "")); return isFinite(v) ? v : 0; };
@@ -118,6 +131,7 @@ function parse(hash) {
     word: str("w", 18).replace(/[^\p{L}\p{N}'’ -]/gu, ""), why: str("wy", 70),
     chapters: (q.get("c") ?? "").split("|").map((x) => x.trim().slice(0, 30)).filter(Boolean).slice(0, 3),
     roast: str("rs", 110), rel: str("rel", 30), predict: str("pr", 80),
+    apps8: (q.get("o") ?? "").split("|").map(parseApp).filter(Boolean).slice(0, 8),
   };
 }
 
@@ -284,6 +298,47 @@ const SCENE = {
     });
     ["12a", "6a", "12p", "6p", "11p"].forEach((l, i) => text(l, PAD + i * (TW / 4), 1625, 34, 700, "rgba(255,255,255,.55)", rise(lt, 0.6), i === 0 ? "left" : i === 4 ? "right" : "center"));
   },
+  home(lt) {
+    // wallpaper behind a phone-shaped frame
+    bg(C.navy);
+    const [x0, y0] = drift(lt, 30, 20, 0.7); circle(140 + x0, 1700 + y0, 520, C.pink);
+    text("If your habits were apps", PAD, 170, fitSize("If your habits were apps", 60, 800), 800, "#fff", rise(lt, 0.1));
+    const fx = 150, fy = 330, fw = 780, fh = 1220;
+    const g = ctx.createLinearGradient(0, fy, 0, fy + fh); g.addColorStop(0, "#7a52ff"); g.addColorStop(1, "#ff5ca8");
+    const a = rise(lt, 0.15, 0.5, 120);
+    ctx.save(); ctx.globalAlpha = a.a; ctx.translate(0, a.dy);
+    rrect(fx - 18, fy - 18, fw + 36, fh + 36, 96, C.ink);
+    rrect(fx, fy, fw, fh, 80, g);
+    text("2:00", fx + 70, fy + 34, 34, 700, "#fff");
+    const cols = 3, iw = 190, gapX = (fw - 2 * 70 - cols * iw) / (cols - 1);
+    D.apps8.forEach((ap, i) => {
+      const col = i % cols, row = Math.floor(i / cols);
+      const ix = fx + 70 + col * (iw + gapX), iy = fy + 150 + row * 340;
+      const at = 0.5 + i * 0.16, p = outBack((lt - at) / 0.45), al = clamp((lt - at) / 0.12);
+      if (al <= 0) return;
+      ctx.save(); ctx.globalAlpha *= al;
+      ctx.translate(ix + iw / 2, iy + iw / 2); ctx.scale(0.4 + 0.6 * p, 0.4 + 0.6 * p); ctx.translate(-ix - iw / 2, -iy - iw / 2);
+      rrect(ix, iy, iw, iw, 46, ["#ffffff", C.lime, C.teal, C.yellow, "#ffd1e6", C.orange, "#cfe3ff", "#ffffff"][i % 8]);
+      ctx.font = `118px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+      ctx.fillText(ap.icon, ix + iw / 2, iy + iw / 2 + 4);
+      const ls = fitSize(ap.name, 40, 700, iw + gapX - 8);
+      text(ap.name, ix + iw / 2, iy + iw + 20, ls, 700, "#fff", {}, "center");
+      ctx.restore();
+      // badges arrive after the icons, like notifications
+      if (ap.badge) {
+        const bp = outBack((lt - 0.5 - D.apps8.length * 0.16 - 0.2 - i * 0.08) / 0.35);
+        if (bp > 0) {
+          const label = ap.badge > 999 ? "999+" : String(ap.badge), bw = Math.max(76, width(label, 42, 800) + 34);
+          ctx.save(); ctx.translate(ix + iw - 8, iy + 8); ctx.scale(bp, bp);
+          rrect(-bw / 2, -38, bw, 76, 38, "#ff3b30");
+          text(label, 0, -24, 42, 800, "#fff", {}, "center");
+          ctx.restore();
+        }
+      }
+    });
+    ctx.restore();
+  },
   word(lt) {
     bg(C.yellow);
     const [x, y] = drift(lt, 40, 30, 0.8); circle(900 + x, 1700 + y, 520, "#ffe27a");
@@ -322,14 +377,25 @@ const SCENE = {
     }
     text("Permission to roast you?", PAD, 380, 54, 700, "#fff", rise(lt, 0.15));
     text("Granted.", PAD, 450, 54, 800, C.orange, rise(lt, 0.7));
-    const ls = (() => { let size = 92, l = wrap(D.roast, size, 900); while (l.length > 6 && size > 60) { size -= 6; l = wrap(D.roast, size, 900); } return [l, size]; })();
-    const [rl, size] = ls, total = D.roast.length, shown = Math.floor(clamp((lt - 1.0) / 1.5) * total);
-    // typed out, character by character
-    let left = shown;
-    rl.forEach((line, i) => {
+    // setup types out, a beat, then the last sentence lands as the punchline
+    const roast = D.roast.replace(/"([^"]*)"/g, "“$1”");
+    const m = roast.match(/^(.+[.!?…]["”’']?)\s+([^.!?…]+[.!?…]?["”’']?)$/);
+    const setup = m ? m[1] : "", punch = m ? m[2] : roast;
+    let size = 84, sl = wrap(setup, size, 800), pl = wrap(punch, size + 20, 900);
+    while (sl.length + pl.length > 7 && size > 56) { size -= 6; sl = wrap(setup, size, 800); pl = wrap(punch, size + 20, 900); }
+    const typeEnd = setup ? 1.0 + Math.min(1.4, setup.length * 0.025) : 0.9;
+    let left = Math.floor(clamp((lt - 1.0) / (typeEnd - 1.0 || 1)) * setup.length);
+    sl.forEach((line, i) => {
       const part = line.slice(0, Math.max(0, left)); left -= line.length + 1;
-      if (part) text(part, PAD, 600 + i * size * 1.05, size, 900, "#fff");
+      if (part) text(part, PAD, 600 + i * size * 1.1, size, 800, "rgba(255,255,255,.92)");
     });
+    const py = 600 + sl.length * size * 1.1 + (setup ? 50 : 0), at = typeEnd + 0.35;
+    const p = outBack((lt - at) / 0.45), al = clamp((lt - at) / 0.1);
+    if (al > 0) {
+      ctx.save(); ctx.globalAlpha = al; ctx.translate(PAD, py); ctx.scale(0.7 + 0.3 * p, 0.7 + 0.3 * p);
+      pl.forEach((line, i) => text(line, 0, i * (size + 20) * 1.02, size + 20, 900, C.orange));
+      ctx.restore();
+    }
   },
   rel(lt) {
     bg(C.pink);
@@ -436,13 +502,15 @@ function card(lt) {
 
 function plan() {
   const fun = !!D.word;
-  const want = ["intro", D.word && "word", D.chapters.length === 3 && "chapters", !fun && D.days && "days",
+  const hook = D.apps8.length >= 4 ? "home" : D.roast ? "roast" : null;
+  const want = [hook && "hook", "intro", D.word && "word", D.apps8.length >= 4 && "home", D.chapters.length === 3 && "chapters", !fun && D.days && "days",
     (D.prompts || (D.chats && !fun)) && "count", D.song && "song", D.roast && "roast", D.total && "tokens",
     !D.chapters.length && D.genres.length >= 2 && "genres", D.rel && "rel", D.predict && "predict",
     D.apps.length >= 2 && "apps", D.hours && "hours", D.fact && "fact", "persona"].filter(Boolean);
-  const dur = (id) => id === "intro" ? 2 : id === "persona" ? (fun ? 5.5 : 6.5) : id === "roast" ? 4 : 3;
+  const dur = (id) => id === "hook" ? 1 : id === "intro" ? (fun ? 1.5 : 2) : id === "persona" ? (fun ? 5 : 6.5) : id === "roast" || id === "home" ? 4 : 3;
+  SCENE.hook = () => SCENE[hook](10);
   // keep it under 30 s for stories: drop the least personal screens first
-  for (const drop of ["hours", "apps", "days", "genres", "fact", "tokens", "count", "predict"]) {
+  for (const drop of ["hours", "apps", "days", "genres", "fact", "tokens", "predict", "count"]) {
     if (want.reduce((a, id) => a + dur(id), 0) <= 30) break;
     const i = want.indexOf(drop); if (i >= 0) want.splice(i, 1);
   }
