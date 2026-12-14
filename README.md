@@ -23,7 +23,7 @@ ff = one funny, true fact about how I use you, under 12 words
 pn = my user type as "The …" (2–3 words), pl = why, under 9 words
 No names of people, companies or places. Write spaces as %20.
 
-https://harshit-pi.github.io/agent-wrapped-skill/#a=NAME&y=2026&ch=NUMBER&g=Topic:40,Topic:30,Topic:20&sg=QUOTE&ff=FACT&pn=TYPE&pl=WHY
+https://wrapped.heyanur.ai/#a=NAME&y=2026&ch=NUMBER&g=Topic:40,Topic:30,Topic:20&sg=QUOTE&ff=FACT&pn=TYPE&pl=WHY
 ```
 
-Or open **[harshit-pi.github.io/agent-wrapped-skill](https://harshit-pi.github.io/agent-wrapped-skill/)** and tap your app.
+Or open **[wrapped.heyanur.ai](https://wrapped.heyanur.ai/)** and tap your app.

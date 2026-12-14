@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { stats } from "../scripts/stats.mjs";
 
-const SITE = "https://harshit-pi.github.io/agent-wrapped-skill/";
+const SITE = "https://wrapped.heyanur.ai/";
 const args = Object.fromEntries(process.argv.slice(2).join(" ").split(/\s*--/).filter(Boolean).map((a) => {
   const [k, ...v] = a.split(/\s+/); return [k, v.join(" ") || true];
 }));

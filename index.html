@@ -6,7 +6,7 @@
 <title>Agent Wrapped</title>
 <meta property="og:title" content="Agent Wrapped">
 <meta property="og:description" content="Your year with your AI, as a video. One prompt in ChatGPT, Claude or Gemini.">
-<meta property="og:image" content="https://harshit-pi.github.io/agent-wrapped-skill/docs/preview.jpg">
+<meta property="og:image" content="https://wrapped.heyanur.ai/docs/preview.jpg">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; background: #0b0620; color: #fff; overflow: hidden;
@@ -71,7 +71,7 @@
 
 <script src="scripts/synth.js"></script>
 <script>
-const SITE = "https://harshit-pi.github.io/agent-wrapped-skill/";
+const SITE = "https://wrapped.heyanur.ai/";
 const YEAR = new Date().getFullYear();
 const PROMPT = `Make my Agent Wrapped ${YEAR}. Don't ask me anything first.
 
@@ -150,7 +150,7 @@ const pop = (lt, at, dur = 0.55) => ({ a: clamp((lt - at) / 0.15), s: 0.6 + 0.4 
 const slide = (lt, at, from) => { const p = outCubic((lt - at) / 0.45); return { a: p, dx: (1 - p) * from }; };
 function circle(x, y, r, color) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill(); }
 const drift = (lt, ax, ay, sp) => [Math.sin(lt * sp) * ax, Math.cos(lt * sp * 0.8) * ay];
-function rrect(x, y, w, h, r, color) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); ctx.fillStyle = color; ctx.fill(); }
+function rrect(x, y, w, h, r, color) { if (typeof r === "object") r = [r.tl, r.tr, r.br, r.bl]; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); ctx.fillStyle = color; ctx.fill(); }
 const bg = (c) => { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); };
 // big number counting up, shrunk to fit
 function bigNumber(final, shown, y, color, lt, f = fmt) {
@@ -317,7 +317,7 @@ function card(lt) {
     else { row.push(c); if (row.length === 2) { rows.push(row); row = []; } }
   }
   if (row.length) rows.push(row);
-  const top = 230, h = 66 + 50 + 110 + 50 + rows.length * 168 + 90;
+  const top = 230, h = 66 + 50 + 110 + 50 + rows.length * 168 + 150;
   ctx.save(); ctx.globalAlpha = a; ctx.translate(0, (1 - p) * 500);
   ctx.translate(540, top + h / 2); ctx.rotate((1 - p) * -0.07); ctx.translate(-540, -(top + h / 2));
   rrect(90, top, 900, h, 48, C.lime);
@@ -329,7 +329,10 @@ function card(lt) {
     text(c[0], cx, cy, r.length === 1 ? fitSize(c[0], 80, 900, 760) : 80, 900, C.navy);
     text(c[1], cx, cy + 88, 32, 600, "rgba(29,15,92,.7)");
   }));
-  text("Make yours: harshit-pi.github.io/agent-wrapped-skill", x, top + h - 70, 28, 700, "rgba(29,15,92,.6)");
+  // the address people type after seeing the video anywhere
+  ctx.fillStyle = "rgba(29,15,92,.25)"; ctx.fillRect(x, top + h - 150, 760, 3);
+  text("Make yours at", x, top + h - 122, 30, 700, "rgba(29,15,92,.7)");
+  text("wrapped.heyanur.ai", x, top + h - 82, 60, 900, C.navy);
   ctx.restore();
 }
 
