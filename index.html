@@ -47,6 +47,9 @@
       <button class="btn" id="copy">Copy the prompt (Gemini, Claude Code, Codex, any app)</button>
     </div>
     <pre id="prompt"></pre>
+    <p style="margin-top:26px">Link opened a search instead? Copy the link from the chat and paste it here.</p>
+    <div style="display:flex;gap:10px"><input id="paste" placeholder="Paste your link" style="flex:1;min-width:0;font-size:16px;padding:16px;border-radius:14px;border:0">
+    <button class="btn lime" id="open">Open</button></div>
     <small>Everything stays in the link and on your phone. Nothing is uploaded.</small>
   </div>
 </div>
@@ -71,7 +74,7 @@ const PROMPT = `Make my Agent Wrapped ${YEAR}. Don't ask me anything first.
 If you are a coding agent on my own computer (Claude Code, Codex, Gemini CLI), run: npx -y github:harshit-pi/agent-wrapped-skill
 and give me the link it prints.
 
-In a chat app, or if that command finds no sessions, don't run anything: use your memory and our past chats (search them if you can) to fill in the link below, and reply with only that link, as a tappable link:
+In a chat app, or if that command finds no sessions, don't run anything: use your memory and our past chats (search them if you can) to fill in the link below. Reply with only this Markdown link, so it can be tapped: [Open my Agent Wrapped](the filled-in link)
 a = your name: ChatGPT, Claude or Gemini
 ch = roughly how many chats we've had this year (a number)
 g = my 3 top topics, 1–2 words each, with a rough % each
@@ -424,6 +427,13 @@ if (location.hash.length > 3) {
   document.getElementById("prompt").textContent = PROMPT;
   document.getElementById("go-chatgpt").href = "https://chatgpt.com/?q=" + encodeURIComponent(PROMPT);
   document.getElementById("go-claude").href = "https://claude.ai/new?q=" + encodeURIComponent(PROMPT);
+  // takes the link, or the whole chat reply around it
+  document.getElementById("open").onclick = () => {
+    const t = document.getElementById("paste").value, i = t.indexOf("#a=");
+    if (i < 0) return alert("That doesn't look like an Agent Wrapped link.");
+    location.href = SITE + t.slice(i).split(/[\s)\]]/)[0];
+    location.reload();
+  };
   document.getElementById("copy").onclick = async (e) => {
     await navigator.clipboard.writeText(PROMPT);
     e.target.textContent = "Copied. Paste it into Gemini or any app";
