@@ -1,0 +1,15 @@
+{
+  "name": "agent-wrapped",
+  "private": true,
+  "type": "module",
+  "description": "Your year with Claude Code as a 30-second vertical video. Counts only, made on your machine.",
+  "scripts": {
+    "stats": "node scripts/stats.mjs",
+    "music": "node scripts/music.mjs",
+    "render": "node scripts/render.mjs",
+    "make": "node scripts/stats.mjs && node scripts/music.mjs && node scripts/render.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.65.1"
+  }
+}
