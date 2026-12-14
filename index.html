@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agent Wrapped</title>
+<meta property="og:title" content="Agent Wrapped">
+<meta property="og:description" content="Your year with your AI, as a video. One prompt in ChatGPT, Claude or Gemini.">
+<meta property="og:image" content="https://harshit-pi.github.io/agent-wrapped-skill/docs/preview.jpg">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0b0620; color: #fff; overflow: hidden;
+    font-family: "SF Pro Display", -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  #view { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; width: min(100vw, calc(100dvh * 9 / 16)); height: auto; aspect-ratio: 9 / 16; }
+  .btns { position: fixed; left: 0; right: 0; bottom: max(28px, env(safe-area-inset-bottom)); display: flex; gap: 12px; justify-content: center; padding: 0 20px; }
+  .btn { font-family: inherit; font-weight: 800; font-size: 18px; border: 0; border-radius: 999px; padding: 16px 26px; background: #fff; color: #1d0f5c;
+    cursor: pointer; text-decoration: none; text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  .btn.pink { background: #ff5ca8; color: #14082e; }
+  .btn.lime { background: #d6ff3f; color: #1d0f5c; }
+  .hide { display: none !important; }
+  #note { position: fixed; top: max(18px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); background: rgba(0,0,0,.6);
+    padding: 10px 18px; border-radius: 999px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+  /* landing */
+  #home { position: fixed; inset: 0; overflow-y: auto; padding: 48px 22px 60px; background: #1d0f5c; }
+  #home .in { max-width: 560px; margin: 0 auto; }
+  #home h1 { font-size: 64px; font-weight: 900; letter-spacing: -3px; line-height: .95; color: #d6ff3f; }
+  #home p { font-size: 18px; line-height: 1.45; margin: 16px 0; opacity: .9; }
+  #home img { width: 100%; border-radius: 18px; margin: 18px 0 8px; }
+  #home .apps { display: grid; gap: 12px; margin: 22px 0; }
+  #home .apps .btn { padding: 18px; font-size: 19px; }
+  #home pre { white-space: pre-wrap; background: rgba(255,255,255,.08); border-radius: 14px; padding: 16px; font-size: 14px; line-height: 1.45;
+    font-family: ui-monospace, Menlo, monospace; }
+  #home small { display: block; opacity: .6; font-size: 14px; margin-top: 18px; }
+</style>
+</head>
+<body>
+
+<div id="home" class="hide">
+  <div class="in">
+    <h1>Agent<br>Wrapped</h1>
+    <p>Your year with your AI, as a video for your story. Paste one prompt into ChatGPT, Claude or Gemini, tap the link it sends back, save the video.</p>
+    <img src="docs/preview.jpg" alt="">
+    <div class="apps">
+      <a class="btn lime" id="go-chatgpt" target="_blank">Make mine in ChatGPT</a>
+      <a class="btn pink" id="go-claude" target="_blank">Make mine in Claude</a>
+      <button class="btn" id="copy">Copy the prompt (for Gemini or any app)</button>
+    </div>
+    <pre id="prompt"></pre>
+    <small>Everything stays in the link and on your phone. Nothing is uploaded.</small>
+  </div>
+</div>
+
+<div id="view" class="hide">
+  <canvas id="c" width="1080" height="1920"></canvas>
+  <div id="note" class="hide"></div>
+  <div class="btns" id="b-start"><button class="btn lime" id="play">Make my video ▶</button></div>
+  <div class="btns hide" id="b-end">
+    <button class="btn lime" id="save">Save video</button>
+    <button class="btn" id="replay">Replay</button>
+    <a class="btn pink" href="./" target="_blank">Make yours</a>
+  </div>
+</div>
+
+<script src="scripts/synth.js"></script>
+<script>
+const SITE = "https://harshit-pi.github.io/agent-wrapped-skill/";
+const YEAR = new Date().getFullYear();
+const PROMPT = `Make my Agent Wrapped ${YEAR}. Use your memory and our past chats (search them if you can) to fill in, then reply with only the filled-in link below as a tappable link. Don't ask me anything first.
+
+a = your name: ChatGPT, Claude or Gemini
+ch = roughly how many chats we've had this year (a number)
+g = my 3 top topics, 1–2 words each, with a rough % each
+sg = the thing I ask you most, as a short quote of 2–6 words
+ff = one funny, true fact about how I use you, under 12 words
+pn = my user type as "The …" (2–3 words), pl = why, under 9 words
+
+No names of people, companies or places. Write spaces as %20.
+
+${SITE}#a=NAME&y=${YEAR}&ch=NUMBER&g=Topic:40,Topic:30,Topic:20&sg=QUOTE&ff=FACT&pn=TYPE&pl=WHY`;
+
+// ---------- data from the link ----------
+function parse(hash) {
+  const q = new URLSearchParams(hash.replace(/^#/, ""));
+  const num = (k) => { const v = parseFloat(String(q.get(k) ?? "").replace(/[^\d.]/g, "")); return isFinite(v) ? v : 0; };
+  const str = (k, max = 60) => (q.get(k) ?? "").replace(/[<>]/g, "").trim().slice(0, max);
+  const list = (k) => (q.get(k) ?? "").split(",").map((x) => { const [n, c] = x.split(":"); return { name: (n ?? "").trim().slice(0, 20), v: parseFloat(c) || 0 }; }).filter((x) => x.name);
+  const hex = q.get("cal") ?? "";
+  const cal = [...hex].map((h) => parseInt(h, 16).toString(2).padStart(4, "0")).join("");
+  const hours = (q.get("h") ?? "").split(",").map(Number).filter((x) => isFinite(x));
+  return {
+    agent: str("a", 14) || "my AI", year: num("y") || YEAR,
+    days: num("d"), streak: num("st"), cal, prompts: num("p"), sessions: num("se"), busy: q.has("bm") ? num("bm") : -1,
+    chats: num("ch"), song: str("sg", 48).replace(/^["“”']+|["“”']+$/g, ""), songCount: num("sc"),
+    total: num("tk"), written: num("tw"), genres: list("g").slice(0, 3), apps: list("ap").slice(0, 5),
+    hours: hours.length === 24 ? hours : null, peak: num("ph"), night: num("ns"),
+    fact: str("ff", 90), pn: str("pn", 26) || "The Regular", pl: str("pl", 60),
+  };
+}
+
+// ---------- drawing ----------
+const cv = document.getElementById("c"), ctx = cv.getContext("2d");
+const W = 1080, H = 1920, PAD = 110, TW = 860;
+const FONT = `"SF Pro Display", -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif`;
+const C = { navy: "#1d0f5c", lime: "#d6ff3f", pink: "#ff5ca8", teal: "#2de0c2", ink: "#14082e", dark: "#0d1b2a", orange: "#ff7a2f", violet: "#5b2bff", yellow: "#ffcf3f" };
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const outCubic = (x) => 1 - (1 - clamp(x)) ** 3;
+const outBack = (x) => { x = clamp(x); const c = 1.6; return 1 + (c + 1) * (x - 1) ** 3 + c * (x - 1) ** 2; };
+const fmt = (n) => Math.round(n).toLocaleString("en-US");
+const short = (n) => n >= 1e9 ? (n / 1e9).toFixed(1) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? Math.round(n / 1e3) + "K" : fmt(n);
+const hourName = (h) => (h % 12 || 12) + (h < 12 ? " AM" : " PM");
+const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const ACRO = { pr: "PR", ok: "OK", ui: "UI", api: "API", ci: "CI", i: "I", ai: "AI" };
+const title = (p) => p.split(" ").map((w, i) => ACRO[w.toLowerCase()] ?? (i ? w : w[0].toUpperCase() + w.slice(1))).join(" ");
+
+function font(size, weight = 900) { ctx.font = `${weight} ${size}px ${FONT}`; if ("letterSpacing" in ctx) ctx.letterSpacing = `${-size * (weight >= 800 ? 0.045 : 0.01)}px`; }
+function width(s, size, weight) { font(size, weight); return ctx.measureText(s).width; }
+// biggest size up to `size` that fits `max` wide
+const fitSize = (s, size, weight, max = TW) => Math.min(size, Math.floor(size * max / Math.max(1, width(s, size, weight))));
+function wrap(s, size, weight, max = TW) {
+  const words = s.split(" "), lines = [];
+  let cur = "";
+  for (const w of words) { const t = cur ? cur + " " + w : w; if (width(t, size, weight) > max && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur);
+  return lines;
+}
+// anim: {a: alpha, dx, dy, s: scale around x,y}
+function text(s, x, y, size, weight, color, anim = {}, align = "left") {
+  if ((anim.a ?? 1) <= 0) return;
+  ctx.save();
+  ctx.globalAlpha *= anim.a ?? 1;
+  ctx.translate(x + (anim.dx ?? 0), y + (anim.dy ?? 0));
+  if (anim.s != null) ctx.scale(anim.s, anim.s);
+  font(size, weight); ctx.fillStyle = color; ctx.textBaseline = "top"; ctx.textAlign = align;
+  ctx.fillText(s, 0, 0);
+  ctx.restore();
+}
+const rise = (lt, at, dur = 0.5, dist = 80) => { const p = outCubic((lt - at) / dur); return { a: p, dy: (1 - p) * dist }; };
+const pop = (lt, at, dur = 0.55) => ({ a: clamp((lt - at) / 0.15), s: 0.6 + 0.4 * outBack((lt - at) / dur) });
+const slide = (lt, at, from) => { const p = outCubic((lt - at) / 0.45); return { a: p, dx: (1 - p) * from }; };
+function circle(x, y, r, color) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill(); }
+const drift = (lt, ax, ay, sp) => [Math.sin(lt * sp) * ax, Math.cos(lt * sp * 0.8) * ay];
+function rrect(x, y, w, h, r, color) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); ctx.fillStyle = color; ctx.fill(); }
+const bg = (c) => { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); };
+// big number counting up, shrunk to fit
+function bigNumber(final, shown, y, color, lt, f = fmt) {
+  const size = fitSize(f(final), 300, 900);
+  text(f(shown), PAD, y, size, 900, color, rise(lt, 0.35, 0.4, 40));
+  return size;
+}
+const counting = (v, lt, at = 0.35, dur = 1.5) => v * outCubic((lt - at) / dur);
+function lines(arr, x, y, size, weight, color, anim, gap = 1.2) { arr.forEach((l, i) => text(l, x, y + i * size * gap, size, weight, color, anim)); }
+
+let D, SCENES = [], DURATION = 0;
+
+const SCENE = {
+  intro(lt) {
+    bg(C.navy);
+    let [x, y] = drift(lt + 2, 80, 60, 1.1); circle(150 + x, 250 + y, 450, C.pink);
+    [x, y] = drift(lt, 60, 90, 1.3); circle(990 + x, 1450 + y, 350, C.teal);
+    text(`Your ${D.year} with ${D.agent}`, PAD, 640, 54, 700, "#fff", rise(lt, 0.1));
+    const a = pop(lt, 0.35);
+    text("Agent", PAD, 720, 210, 900, C.lime, a); text("Wrapped", PAD, 920, 210, 900, C.lime, a);
+  },
+  days(lt) {
+    bg(C.lime);
+    text("You showed up on", PAD, 330, 54, 700, C.navy, rise(lt, 0.25));
+    bigNumber(D.days, counting(D.days, lt), 400, C.navy, lt);
+    text(`days in ${D.year}`, PAD, 740, 64, 800, C.navy, rise(lt, 0.6));
+    if (D.cal) {
+      const lead = new Date(D.year, 0, 1).getDay(), up = outCubic((lt - 0.6) / 1.6) * D.cal.length, a = rise(lt, 0.5, 0.5, 40);
+      ctx.save(); ctx.globalAlpha = a.a; ctx.translate(0, a.dy);
+      for (let k = 0; k < D.cal.length; k++) {
+        const i = k + lead, col = Math.floor(i / 7), row = i % 7;
+        ctx.fillStyle = k < up && D.cal[k] === "1" ? C.navy : "rgba(29,15,92,.13)";
+        ctx.fillRect(PAD + col * 16, 1060 + row * 17, 12, 13);
+      }
+      ctx.restore();
+    }
+    if (D.streak) text(`Longest streak: ${fmt(D.streak)} days in a row.`, PAD, 1280, 50, 600, C.navy, rise(lt, 1.9));
+  },
+  count(lt) {
+    bg(C.pink);
+    const [x, y] = drift(lt, 50, 40, 0.9); circle(450 + x, 1550 + y, 650, "#ff8fc4");
+    const chat = !D.prompts;
+    text(chat ? "You and " + D.agent + " had about" : `You sent ${D.agent}`, PAD, 420, 54, 700, C.ink, rise(lt, 0.25));
+    const v = chat ? D.chats : D.prompts;
+    bigNumber(v, counting(v, lt), 490, C.ink, lt);
+    text(chat ? "chats" : "prompts", PAD, 830, 64, 800, C.ink, rise(lt, 0.6));
+    const sub = chat ? [] : [D.sessions ? `across ${fmt(D.sessions)} sessions.` : "", D.busy >= 0 ? `${MONTH[D.busy]} was your busiest month.` : ""].filter(Boolean);
+    lines(sub, PAD, 960, 50, 600, C.ink, rise(lt, 1.6));
+  },
+  song(lt) {
+    bg(C.ink);
+    const dy = (1 - outCubic((lt - 0.2) / 0.8)) * 500;
+    for (let r = 380, k = 0; r > 140; r -= 12, k++) circle(540, 1420 + dy, r, k % 2 ? C.ink : "#2a1458");
+    circle(540, 1420 + dy, 110, C.yellow);
+    text(D.prompts ? "Your most-played prompt" : "What you ask me most", PAD, 300, 54, 700, C.yellow, rise(lt, 0.25));
+    const q = `“${title(D.song)}”`;
+    let size = 150, ls = wrap(q, size, 900);
+    while (ls.length > 3 && size > 70) { size -= 10; ls = wrap(q, size, 900); }
+    lines(ls, PAD, 380, size, 900, "#fff", pop(lt, 0.6), 1.0);
+    const sub = D.songCount ? `You typed it ${fmt(D.songCount)} times.` : "You kept coming back to it.";
+    text(sub, PAD, 380 + ls.length * size + 50, 50, 600, "#fff", rise(lt, 1.4));
+  },
+  tokens(lt) {
+    bg(C.dark);
+    ctx.save(); font(30, 700); ctx.fillStyle = C.teal; ctx.textBaseline = "top";
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 22; i++) {
+      const x = rnd() * 1040, sp = 200 + rnd() * 500, o = rnd() * 1920, al = 0.05 + rnd() * 0.1;
+      ctx.globalAlpha = al;
+      const y0 = ((o + lt * sp) % 2400) - 600;
+      for (let k = 0; k < 40; k++) ctx.fillText("01{}<>/=;()"[(k * 7 + i) % 11], x, y0 + k * 34);
+    }
+    ctx.restore();
+    text(`Tokens through ${D.agent}`, PAD, 520, 54, 700, C.teal, rise(lt, 0.25));
+    bigNumber(D.total, counting(D.total, lt), 590, C.teal, lt, short);
+    text("tokens read and written", PAD, 930, 64, 800, "#fff", rise(lt, 0.6));
+    if (D.written) lines([`${D.agent} wrote ${short(D.written)} of them.`, `That's about ${fmt(D.written / 1e5)} novels.`], PAD, 1060, 50, 600, "#fff", rise(lt, 1.6));
+  },
+  genres(lt) {
+    bg(C.lime);
+    text(D.prompts ? "Your top genres" : "Your top topics", PAD, 300, 54, 700, C.navy, rise(lt, 0.15));
+    text(D.prompts ? "What your prompts were about" : "What we talked about", PAD, 370, 50, 600, "rgba(29,15,92,.7)", rise(lt, 0.3));
+    const cols = [[C.navy, C.lime], [C.pink, C.ink], [C.teal, C.ink]];
+    D.genres.forEach((g, i) => {
+      const at = 0.5 + i * 0.3, s = 0.5 + 0.5 * outBack((lt - at) / 0.55), a = clamp((lt - at) / 0.15);
+      if (a <= 0) return;
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(PAD, 640 + i * 210); ctx.scale(s, s);
+      rrect(0, 0, TW, 170, 85, cols[i][0]);
+      const pct = g.v ? `${Math.round(g.v)}%` : "";
+      const size = fitSize(g.name, 96, 900, TW - 120 - (pct ? 170 : 0));
+      text(g.name, 60, 85 - size * 0.55, size, 900, cols[i][1]);
+      if (pct) text(pct, TW - 60, 52, 64, 800, cols[i][1], {}, "right");
+      ctx.restore();
+    });
+  },
+  apps(lt) {
+    bg(C.violet);
+    const [x, y] = drift(lt, 60, 50, 1); circle(1000 + x, 1600 + y, 500, "#7a52ff");
+    text("Your top apps", PAD, 300, 54, 700, C.lime, rise(lt, 0.15));
+    text("The connectors you leaned on", PAD, 370, 50, 600, "rgba(255,255,255,.8)", rise(lt, 0.3));
+    D.apps.forEach((r, i) => {
+      const a = slide(lt, 0.5 + i * 0.22, 260), y = 680 + i * 200;
+      text(String(i + 1), PAD, y, 92, 900, "#fff", a);
+      text(r.name, PAD + 116, y + 10, fitSize(r.name, 76, 800, 560), 800, "#fff", a);
+      if (r.v) text(short(r.v), PAD + TW, y + 28, 44, 700, "rgba(255,255,255,.75)", a, "right");
+    });
+  },
+  hours(lt) {
+    bg(C.ink);
+    text("Your peak hour", PAD, 330, 54, 700, C.yellow, rise(lt, 0.15));
+    text(hourName(D.peak), PAD, 400, 260, 900, C.yellow, pop(lt, 0.4));
+    if (D.night >= 20) text(`${Math.round(D.night)}% of your prompts came after 10 PM.`, PAD, 680, fitSize(`${Math.round(D.night)}% of your prompts came after 10 PM.`, 50, 600), 600, "#fff", rise(lt, 1.4));
+    const max = Math.max(...D.hours, 1), bw = (TW - 23 * 10) / 24;
+    D.hours.forEach((v, h) => {
+      const g = outCubic((lt - 0.6 - h * 0.035) / 0.6), hh = Math.max(6, (v / max) * 520 * g);
+      rrect(PAD + h * (bw + 10), 1600 - hh, bw, hh, 8, h === D.peak ? C.yellow : "rgba(255,255,255,.28)");
+    });
+    ["12a", "6a", "12p", "6p", "11p"].forEach((l, i) => text(l, PAD + i * (TW / 4), 1625, 34, 700, "rgba(255,255,255,.55)", rise(lt, 0.6), i === 0 ? "left" : i === 4 ? "right" : "center"));
+  },
+  fact(lt) {
+    bg(C.orange);
+    const [x, y] = drift(lt, 50, 40, 1); circle(190 + x, 1600 + y, 450, "#ff9a5c");
+    text("Something I noticed", PAD, 420, 54, 700, C.ink, rise(lt, 0.2));
+    let size = 110, ls = wrap(D.fact, size, 900);
+    while (ls.length > 6 && size > 60) { size -= 8; ls = wrap(D.fact, size, 900); }
+    lines(ls, PAD, 520, size, 900, C.ink, rise(lt, 0.5, 0.6, 60), 1.02);
+  },
+  persona(lt) {
+    bg(C.navy);
+    let [x, y] = drift(lt, 70, 50, 1); circle(130 + x, 170 + y, 550, C.pink);
+    [x, y] = drift(lt + 1, 60, 70, 1.2); circle(1060 + x, 1720 + y, 400, C.lime);
+    const out = 1 - outCubic((lt - 3.0) / 0.5);
+    if (out > 0) {
+      ctx.save(); ctx.globalAlpha = out;
+      text("Your agent type is", PAD, 560, 54, 700, "#fff", rise(lt, 0.2));
+      const name = D.pn.replace(/^The /i, ""), lead = /^The /i.test(D.pn);
+      const size = Math.min(170, fitSize(name, 170, 900));
+      if (lead) text("The", PAD, 640, size, 900, C.lime, pop(lt, 0.5));
+      text(name, PAD, lead ? 640 + size : 640, size, 900, C.lime, pop(lt, 0.5));
+      if (D.pl) lines(wrap(D.pl, 50, 600), PAD, (lead ? 660 + size * 2 : 660 + size) + 20, 50, 600, "#fff", rise(lt, 1.2));
+      ctx.restore();
+    }
+    card(lt);
+  },
+};
+
+function card(lt) {
+  const p = outBack((lt - 3.2) / 0.7), a = clamp((lt - 3.2) / 0.2);
+  if (a <= 0) return;
+  const cells = [];
+  if (D.days) cells.push([fmt(D.days), "days active"]);
+  if (D.prompts) cells.push([fmt(D.prompts), "prompts"]); else if (D.chats) cells.push([fmt(D.chats), "chats"]);
+  if (D.total) cells.push([short(D.total), "tokens"]);
+  if (D.hours) cells.push([hourName(D.peak), "peak hour"]);
+  if (D.genres[0]) cells.push([D.genres[0].name, D.prompts ? "top genre" : "top topic"]);
+  if (D.apps[0]) cells.push([D.apps[0].name, "top app"]);
+  if (D.song) cells.push([`“${title(D.song)}”`, D.songCount ? `typed ${fmt(D.songCount)} times` : "asked most"]);
+  // lay cells out two to a row; a value too wide for half a row takes a whole one
+  const rows = [], half = (TW - 140 - 60) / 2;
+  let row = [];
+  for (const c of cells) {
+    const wide = width(c[0], 80, 900) > half;
+    if (wide) { if (row.length) rows.push(row); rows.push([c]); row = []; }
+    else { row.push(c); if (row.length === 2) { rows.push(row); row = []; } }
+  }
+  if (row.length) rows.push(row);
+  const top = 230, h = 66 + 50 + 110 + 50 + rows.length * 168 + 90;
+  ctx.save(); ctx.globalAlpha = a; ctx.translate(0, (1 - p) * 500);
+  ctx.translate(540, top + h / 2); ctx.rotate((1 - p) * -0.07); ctx.translate(-540, -(top + h / 2));
+  rrect(90, top, 900, h, 48, C.lime);
+  const x = 160;
+  text(`My ${D.year} with ${D.agent}`, x, top + 66, 42, 700, C.navy);
+  text(D.pn, x, top + 120, fitSize(D.pn, 106, 900, 760), 900, C.navy);
+  rows.forEach((r, i) => r.forEach((c, j) => {
+    const cx = x + j * (half + 60), cy = top + 290 + i * 168;
+    text(c[0], cx, cy, r.length === 1 ? fitSize(c[0], 80, 900, 760) : 80, 900, C.navy);
+    text(c[1], cx, cy + 88, 32, 600, "rgba(29,15,92,.7)");
+  }));
+  text("Make yours: harshit-pi.github.io/agent-wrapped-skill", x, top + h - 70, 28, 700, "rgba(29,15,92,.6)");
+  ctx.restore();
+}
+
+function plan() {
+  const want = ["intro", D.days && "days", (D.prompts || D.chats) && "count", D.song && "song", D.total && "tokens",
+    D.genres.length >= 2 && "genres", D.apps.length >= 2 && "apps", D.hours && "hours", D.fact && "fact", "persona"].filter(Boolean);
+  // keep it under 30 s for stories: drop the least personal screens first
+  for (const drop of ["hours", "apps", "days", "tokens"]) {
+    const len = 2 + (want.length - 2) * 3 + 6;
+    if (len <= 30) break;
+    const i = want.indexOf(drop); if (i >= 0) want.splice(i, 1);
+  }
+  let t = 0;
+  SCENES = want.map((id) => { const d = id === "intro" ? 2 : id === "persona" ? 6.5 : 3; const s = [id, t, d]; t += d; return s; });
+  DURATION = t;
+}
+
+function draw(t) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1;
+  SCENES.forEach(([id, s, d], i) => {
+    const lt = t - s, last = i === SCENES.length - 1;
+    // each scene stays up 0.5 s past its end, under the next one opening as a growing circle
+    if (t < s || (t >= s + d + 0.5 && !last)) return;
+    ctx.save();
+    if (i > 0) { ctx.beginPath(); ctx.arc(540, 1344, outCubic(lt / 0.5) * 2300, 0, Math.PI * 2); ctx.clip(); }
+    SCENE[id](lt);
+    ctx.restore();
+  });
+}
+
+// ---------- play and record ----------
+let rec, chunks = [], file, raf, audio;
+function pickType() {
+  const types = ['video/mp4;codecs="avc1.42E01F,mp4a.40.2"', "video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
+  return types.find((t) => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) ?? "";
+}
+function note(s) { const n = document.getElementById("note"); n.textContent = s; n.classList.toggle("hide", !s); }
+
+async function play() {
+  document.getElementById("b-start").classList.add("hide");
+  document.getElementById("b-end").classList.add("hide");
+  note("Recording your video…");
+  const ac = new (window.AudioContext || window.webkitAudioContext)();
+  await ac.resume();
+  const m = synthMusic(DURATION + 0.5, 32000);
+  const buf = ac.createBuffer(2, m.L.length, m.RATE);
+  buf.copyToChannel(m.L, 0); buf.copyToChannel(m.R, 1);
+  const src = ac.createBufferSource(); src.buffer = buf;
+  const dest = ac.createMediaStreamDestination();
+  src.connect(dest); src.connect(ac.destination);
+  const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  const type = pickType();
+  chunks = [];
+  rec = new MediaRecorder(stream, { mimeType: type || undefined, videoBitsPerSecond: 8_000_000 });
+  rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+  rec.onstop = () => {
+    const mime = rec.mimeType || type || "video/mp4";
+    const ext = mime.includes("mp4") ? "mp4" : "webm";
+    file = new File([new Blob(chunks, { type: mime })], `agent-wrapped-${D.agent.toLowerCase()}-${D.year}.${ext}`, { type: mime.split(";")[0] });
+    note("");
+    document.getElementById("b-end").classList.remove("hide");
+    ac.close();
+  };
+  draw(0);
+  rec.start(500);
+  const t0 = ac.currentTime + 0.05;
+  src.start(t0);
+  const tick = () => {
+    const t = Math.max(0, ac.currentTime - t0);
+    draw(Math.min(t, DURATION));
+    if (t < DURATION + 0.3) raf = requestAnimationFrame(tick);
+    else rec.stop();
+  };
+  raf = requestAnimationFrame(tick);
+}
+
+async function save() {
+  if (!file) return;
+  // phones: the share sheet has "Save Video", straight to Photos
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: "My Agent Wrapped" }); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file); a.download = file.name; document.body.append(a); a.click(); a.remove();
+}
+
+// ---------- start ----------
+window.agentWrapped = { parse, plan: () => plan(), draw, setData: (d) => { D = d; plan(); return DURATION; } };
+if (location.hash.length > 3) {
+  D = parse(location.hash); plan();
+  document.getElementById("view").classList.remove("hide");
+  draw(1.9);
+  document.getElementById("play").onclick = play;
+  document.getElementById("replay").onclick = play;
+  document.getElementById("save").onclick = save;
+} else {
+  document.getElementById("home").classList.remove("hide");
+  document.getElementById("prompt").textContent = PROMPT;
+  document.getElementById("go-chatgpt").href = "https://chatgpt.com/?q=" + encodeURIComponent(PROMPT);
+  document.getElementById("go-claude").href = "https://claude.ai/new?q=" + encodeURIComponent(PROMPT);
+  document.getElementById("copy").onclick = async (e) => {
+    await navigator.clipboard.writeText(PROMPT);
+    e.target.textContent = "Copied. Paste it into Gemini or any app";
+  };
+}
+</script>
+</body>
+</html>

@@ -1,9 +1,7 @@
-// An upbeat 120 bpm track made on the machine (no samples, no licence): kick, hats, bass and chord stabs
-// on F–Dm–Bb–C, so every scene cut (each 2 s bar) lands on the one. Writes out/music.wav.
-import { mkdirSync, writeFileSync } from "node:fs";
-
-export function music(LEN) {
-const RATE = 44100, BPM = 120;
+// The music, shared by the web player (a plain <script>) and the mp4 renderer (imported for its side effect).
+// An upbeat 120 bpm track made in code (no samples, no licence): kick, hats, bass and chord stabs on F–Dm–Bb–C.
+globalThis.synthMusic = function (LEN, RATE = 44100) {
+const BPM = 120;
 const beat = 60 / BPM, bar = beat * 4, n = Math.round(LEN * RATE);
 const L = new Float32Array(n), R = new Float32Array(n);
 const hz = (m) => 440 * 2 ** ((m - 69) / 12);
@@ -53,16 +51,6 @@ for (let i = 0; i < n; i++) {
   peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
 }
 const norm = 0.89 / peak;
-const buf = Buffer.alloc(44 + n * 4);
-buf.write("RIFF", 0); buf.writeUInt32LE(36 + n * 4, 4); buf.write("WAVEfmt ", 8);
-buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22); buf.writeUInt32LE(RATE, 24);
-buf.writeUInt32LE(RATE * 4, 28); buf.writeUInt16LE(4, 32); buf.writeUInt16LE(16, 34); buf.write("data", 36); buf.writeUInt32LE(n * 4, 40);
-for (let i = 0; i < n; i++) {
-  buf.writeInt16LE(Math.round(L[i] * norm * 32767), 44 + i * 4);
-  buf.writeInt16LE(Math.round(R[i] * norm * 32767), 46 + i * 4);
-}
-mkdirSync(new URL("../out/", import.meta.url), { recursive: true });
-const file = new URL("../out/music.wav", import.meta.url).pathname;
-writeFileSync(file, buf);
-return file;
-}
+for (let i = 0; i < n; i++) { L[i] *= norm; R[i] *= norm; }
+return { L, R, RATE };
+};

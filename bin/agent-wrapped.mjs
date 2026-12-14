@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// One command: count, draw, score, write the video, print where it is.
-//   agent-wrapped [--agent claude|codex|gemini] [--year 2026] [--from export.zip] [--out video.mp4] [--check 1,5,9]
-import { existsSync } from "node:fs";
+// Counts this computer's agent logs and prints a link that turns them into your video in the browser.
+//   agent-wrapped [--agent claude|codex|gemini] [--year 2026] [--from export.zip] [--no-open]
+import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { stats } from "../scripts/stats.mjs";
-import { render } from "../scripts/render.mjs";
 
+const SITE = "https://harshit-pi.github.io/agent-wrapped-skill/";
 const args = Object.fromEntries(process.argv.slice(2).join(" ").split(/\s*--/).filter(Boolean).map((a) => {
   const [k, ...v] = a.split(/\s+/); return [k, v.join(" ") || true];
 }));
@@ -18,23 +18,33 @@ function detect() {
   if (process.env.GEMINI_CLI) return "gemini";
   return null;
 }
-let agent = args.agent ?? detect(), s;
+let s;
 if (args.from) s = await stats({ year, from: resolve(args.from) });
-else if (agent) s = await stats({ agent, year });
-else {
-  for (const a of ["claude", "codex", "gemini"]) { const r = await stats({ agent: a, year }); if (!s || r.sessions > s.sessions) s = r; }
-  s = await stats({ agent: s.agent.toLowerCase(), year }); // leave the winner's stats.json on disk
-}
+else if (args.agent || detect()) s = await stats({ agent: args.agent ?? detect(), year });
+else for (const a of ["claude", "codex", "gemini"]) { const r = await stats({ agent: a, year }); if (!s || r.sessions > s.sessions) s = r; }
 if (!s.prompts) {
-  console.error(`No ${s.agent} sessions from ${year} on this computer. For chats in the ${s.agent} app, export your data and run with --from <export.zip>.`);
+  console.error(`No ${s.agent} sessions from ${year} on this computer.`);
   process.exit(1);
 }
-console.error(`${s.agent} ${year}: ${s.sessions} sessions, ${s.prompts} prompts, ${s.activeDays} days. Rendering…`);
-const out = resolve(args.out ?? `agent-wrapped-${s.agent.toLowerCase()}-${year}.mp4`);
-if (args.check) {
-  await render(s, { check: String(args.check).split(",").map(Number) });
-  console.log("check frames in out/");
-} else {
-  await render(s, { out });
-  console.log(out);
+
+// Everything the video shows rides in the link's #fragment, which browsers never send to a server.
+const bits = s.calendar.padEnd(Math.ceil(s.calendar.length / 4) * 4, "0");
+let hex = "";
+for (let i = 0; i < bits.length; i += 4) hex += parseInt(bits.slice(i, i + 4), 2).toString(16);
+const q = new URLSearchParams({
+  a: s.agent, y: year, d: s.activeDays, st: s.longestStreak, cal: hex, p: s.prompts, se: s.sessions,
+  bm: s.months.indexOf(Math.max(...s.months)), tk: s.outputTokens + s.contextTokens, tw: s.outputTokens,
+  g: s.genres.map((g) => `${g.name}:${Math.round(g.share * 100)}`).join(","),
+  ap: s.topApps.map((a) => `${a.name}:${a.count}`).join(","),
+  h: s.hours.join(","), ph: s.peakHour, ns: Math.round(s.nightShare * 100),
+  pn: s.persona.name, pl: s.persona.line,
+});
+if (s.topPhrase) { q.set("sg", s.topPhrase.text); q.set("sc", s.topPhrase.count); }
+const link = SITE + "#" + q.toString().replace(/\+/g, "%20");
+
+console.error(`${s.agent} ${year}: ${s.sessions} sessions, ${s.prompts} prompts, ${s.activeDays} days.`);
+console.log(link);
+if (!args["no-open"]) {
+  const cmd = process.platform === "darwin" ? "open" : process.platform === "win32" ? "explorer" : "xdg-open";
+  try { spawn(cmd, [link], { stdio: "ignore", detached: true }).on("error", () => {}).unref(); } catch {}
 }
