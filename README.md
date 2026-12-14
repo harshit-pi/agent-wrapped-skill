@@ -11,10 +11,10 @@ Paste this into ChatGPT, Claude, Gemini (web or phone app), Claude Code, Codex o
 ```
 Make my Agent Wrapped 2026. Don't ask me anything first.
 
-If you can run commands on my computer, run: npx -y github:harshit-pi/agent-wrapped-skill
+If you are a coding agent on my own computer (Claude Code, Codex, Gemini CLI), run: npx -y github:harshit-pi/agent-wrapped-skill
 and give me the link it prints.
 
-Otherwise, use your memory and our past chats (search them if you can) to fill in the link below, and reply with only that link, as a tappable link:
+In a chat app, or if that command finds no sessions, don't run anything: use your memory and our past chats (search them if you can) to fill in the link below, and reply with only that link, as a tappable link:
 a = your name: ChatGPT, Claude or Gemini
 ch = roughly how many chats we've had this year (a number)
 g = my 3 top topics, 1–2 words each, with a rough % each
