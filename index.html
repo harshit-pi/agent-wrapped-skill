@@ -19,6 +19,8 @@
   .btn.pink { background: #ff5ca8; color: #14082e; }
   #b-end { flex-wrap: wrap; max-width: 520px; margin: 0 auto; }
   #b-end .btn { flex: 1; padding: 16px 10px; white-space: nowrap; }
+  #b-end .anur { flex-basis: 100%; text-align: center; color: rgba(255,255,255,.85); font-size: 14px; text-decoration: none;
+    background: rgba(0,0,0,.55); padding: 10px 14px; border-radius: 999px; }
   #b-end .ig { flex-basis: 100%; color: #fff; background: linear-gradient(90deg, #f58529, #dd2a7b 50%, #8134af); }
   .btn.lime { background: #d6ff3f; color: #1d0f5c; }
   .hide { display: none !important; }
@@ -27,6 +29,8 @@
   /* landing */
   #home { position: fixed; inset: 0; overflow-y: auto; padding: 48px 22px 60px; background: #1d0f5c; }
   #home .in { max-width: 560px; margin: 0 auto; }
+  #home .by { display: inline-block; margin-bottom: 18px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.1);
+    color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; }
   #home h1 { font-size: 64px; font-weight: 900; letter-spacing: -3px; line-height: .95; color: #d6ff3f; }
   #home p { font-size: 18px; line-height: 1.45; margin: 16px 0; opacity: .9; }
   #home img { width: 100%; border-radius: 18px; margin: 18px 0 8px; }
@@ -42,6 +46,7 @@
 
 <div id="home" class="hide">
   <div class="in">
+    <a class="by" data-anur="landing" href="https://heyanur.ai/?utm_source=wrapped&utm_campaign=agent_wrapped&utm_medium=landing" target="_blank">by Anur ↗</a>
     <h1>Agent<br>Wrapped</h1>
     <p>Your year with your AI, as a video for your story. Paste one prompt into ChatGPT, Claude, Gemini or your coding agent, tap the link it sends back, save the video.</p>
     <img src="docs/preview.jpg" alt="">
@@ -69,6 +74,7 @@
     <button class="btn lime" id="save">Save video</button>
     <button class="btn" id="replay">Replay</button>
     <a class="btn pink" href="./" target="_blank">Make yours</a>
+    <a class="anur" data-anur="after_video" href="https://heyanur.ai/?utm_source=wrapped&utm_campaign=agent_wrapped&utm_medium=after_video" target="_blank">Made by <b>Anur</b>, a canvas that executes. See what we're building →</a>
   </div>
 </div>
 
@@ -490,6 +496,7 @@ async function play() {
     file = new File([new Blob(chunks, { type: mime })], `agent-wrapped-${D.agent.toLowerCase()}-${D.year}.${ext}`, { type: mime.split(";")[0] });
     note("");
     document.getElementById("b-end").classList.remove("hide");
+    track("wrapped_video_made", { agent: D.agent, mode: MODE(), format: ext });
     ac.close();
   };
   draw(0);
@@ -518,24 +525,44 @@ async function save() {
 // Instagram from a web page: the share sheet lists it (Stories, Reels, Feed). The link is copied
 // first, so a link sticker is one paste.
 async function instagram() {
+  track("wrapped_shared", { target: "instagram", agent: D.agent });
   try { await navigator.clipboard.writeText(SITE); } catch {}
   note("Link copied: add a Link sticker and paste it");
   setTimeout(() => note(""), 6000);
   await save();
 }
 
+// Anonymous counts in Anur's PostHog (the key only sends events). Never the link's #fragment, no cookies, no profiles.
+const PH = { host: "https://us.i.posthog.com", key: "phc_AkyN9vYJCgn5sRozpYbCyk9nNMus3vCpjwEouL34MHTz" };
+const VISIT = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2);
+function track(event, props = {}) {
+  if (/^(localhost|127\.|file)/.test(location.hostname || "file")) return;
+  const body = JSON.stringify({ api_key: PH.key, event, distinct_id: VISIT, properties: {
+    ...props, $process_person_profile: false, $current_url: location.origin + location.pathname,
+    $referring_domain: document.referrer ? new URL(document.referrer).hostname : "$direct" } });
+  try { navigator.sendBeacon(PH.host + "/i/v0/e/", new Blob([body], { type: "application/json" })) || fetch(PH.host + "/i/v0/e/", { method: "POST", body, keepalive: true }); } catch {}
+}
+const MODE = () => (D && D.prompts ? "cli" : "chat");
+document.querySelectorAll("[data-anur]").forEach((a) => a.addEventListener("click", () => track("wrapped_anur_clicked", { where: a.dataset.anur })));
+
 // ---------- start ----------
+// a link opened in the same tab only changes the #fragment: start over with it
+window.addEventListener("hashchange", () => location.reload());
 window.agentWrapped = { parse, plan: () => plan(), draw, setData: (d) => { D = d; plan(); return DURATION; } };
 if (location.hash.length > 3) {
   D = parse(location.hash); plan();
   document.getElementById("view").classList.remove("hide");
   draw(1.9);
+  track("wrapped_opened", { agent: D.agent, mode: MODE() });
   document.getElementById("play").onclick = play;
   document.getElementById("replay").onclick = play;
-  document.getElementById("save").onclick = save;
+  document.getElementById("save").onclick = () => { track("wrapped_shared", { target: "save", agent: D.agent }); save(); };
   document.getElementById("ig").onclick = instagram;
 } else {
   document.getElementById("home").classList.remove("hide");
+  track("wrapped_home_viewed");
+  [["go-chatgpt", "chatgpt"], ["go-claude", "claude"], ["go-gemini", "gemini"], ["copy", "copy"], ["open", "paste"]].forEach(([id, app]) =>
+    document.getElementById(id).addEventListener("click", () => track("wrapped_prompt_used", { app })));
   document.getElementById("prompt").textContent = PROMPT;
   document.getElementById("go-chatgpt").href = "https://chatgpt.com/?q=" + encodeURIComponent(PROMPT);
   document.getElementById("go-claude").href = "https://claude.ai/new?q=" + encodeURIComponent(PROMPT);
