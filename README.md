@@ -15,6 +15,7 @@ If you are a coding agent on my own computer (Claude Code, Codex, Gemini CLI), r
 and do what it prints.
 
 In a chat app, or if that command finds no sessions, don't run anything. Use your memory and our past chats (search them if you can) and fill in the link below. Every line must point to something real we did together (a project, a habit, a running joke), specific enough that I'd say "how did you know?". No generic compliments. Playful and kind: I'll post this publicly. Nothing sensitive (health, money, relationships, politics, religion, work secrets) and no names of people, companies or places.
+a = which AI you are: ChatGPT, Claude or Gemini
 w = one word that describes me; wy = why, under 10 words
 c = my year as 3 short chapters, 2–4 words each, split with |
 sg = what I ask you most, a 2–6 word quote
@@ -25,7 +26,7 @@ pr = your prediction for my 2027, under 12 words
 ch = roughly how many chats we've had this year
 Write spaces as %20. Reply with only this Markdown link, so it can be tapped: [Open my Agent Wrapped](the filled-in link)
 
-https://wrapped.heyanur.ai/#a=YOUR_NAME&y=2026&ch=NUMBER&w=WORD&wy=WHY&c=ONE|TWO|THREE&o=EMOJI%20App:N|EMOJI%20App&sg=QUOTE&rs=ROAST&rel=STATUS&pr=PREDICTION
+https://wrapped.heyanur.ai/#a=AI_NAME&y=2026&ch=NUMBER&w=WORD&wy=WHY&c=ONE|TWO|THREE&o=EMOJI%20App:N|EMOJI%20App&sg=QUOTE&rs=ROAST&rel=STATUS&pr=PREDICTION
 ```
 
 Or open **[wrapped.heyanur.ai](https://wrapped.heyanur.ai/)** and tap your app.

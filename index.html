@@ -88,6 +88,7 @@ If you are a coding agent on my own computer (Claude Code, Codex, Gemini CLI), r
 and do what it prints.
 
 In a chat app, or if that command finds no sessions, don't run anything. Use your memory and our past chats (search them if you can) and fill in the link below. Every line must point to something real we did together (a project, a habit, a running joke), specific enough that I'd say "how did you know?". No generic compliments. Playful and kind: I'll post this publicly. Nothing sensitive (health, money, relationships, politics, religion, work secrets) and no names of people, companies or places.
+a = which AI you are: ChatGPT, Claude or Gemini
 w = one word that describes me; wy = why, under 10 words
 c = my year as 3 short chapters, 2–4 words each, split with |
 sg = what I ask you most, a 2–6 word quote
@@ -98,9 +99,18 @@ pr = your prediction for my ${YEAR + 1}, under 12 words
 ch = roughly how many chats we've had this year
 Write spaces as %20. Reply with only this Markdown link, so it can be tapped: [Open my Agent Wrapped](the filled-in link)
 
-${SITE}#a=YOUR_NAME&y=${YEAR}&ch=NUMBER&w=WORD&wy=WHY&c=ONE|TWO|THREE&o=EMOJI%20App:N|EMOJI%20App&sg=QUOTE&rs=ROAST&rel=STATUS&pr=PREDICTION`;
+${SITE}#a=AI_NAME&y=${YEAR}&ch=NUMBER&w=WORD&wy=WHY&c=ONE|TWO|THREE&o=EMOJI%20App:N|EMOJI%20App&sg=QUOTE&rs=ROAST&rel=STATUS&pr=PREDICTION`;
 
 // ---------- data from the link ----------
+// Only a known AI's name; anything else ("You", "AI_NAME") reads as "my AI".
+function aiName(a) {
+  const k = a.toLowerCase();
+  return /chatgpt|gpt|openai/.test(k) ? "ChatGPT" : /claude/.test(k) ? "Claude" : /gemini|bard/.test(k) ? "Gemini" :
+    /codex/.test(k) ? "Codex" : /copilot/.test(k) ? "Copilot" : /grok/.test(k) ? "Grok" : /perplexity/.test(k) ? "Perplexity" :
+    /meta ai|llama/.test(k) ? "Meta AI" : /deepseek/.test(k) ? "DeepSeek" : "my AI";
+}
+// at the start of a line
+const AI = (s) => s.replace(/^my AI/, "My AI");
 // "🎸 Untuned:3" → icon, name, badge
 function parseApp(x) {
   x = x.trim().replace(/[<>]/g, "");
@@ -122,7 +132,7 @@ function parse(hash) {
   const cal = [...hex].map((h) => parseInt(h, 16).toString(2).padStart(4, "0")).join("");
   const hours = (q.get("h") ?? "").split(",").map(Number).filter((x) => isFinite(x));
   return {
-    agent: str("a", 14) || "my AI", year: num("y") || YEAR,
+    agent: aiName(str("a", 20)), year: num("y") || YEAR,
     days: num("d"), streak: num("st"), cal, prompts: num("p"), sessions: num("se"), busy: q.has("bm") ? num("bm") : -1,
     chats: num("ch"), song: str("sg", 48).replace(/^["“”']+|["“”']+$/g, ""), songCount: num("sc"),
     total: num("tk"), written: num("tw"), genres: list("g").slice(0, 3), apps: list("ap").slice(0, 5),
@@ -255,7 +265,7 @@ const SCENE = {
     text(`Tokens through ${D.agent}`, PAD, 520, 54, 700, C.teal, rise(lt, 0.25));
     bigNumber(D.total, counting(D.total, lt), 590, C.teal, lt, short);
     text("tokens read and written", PAD, 930, 64, 800, "#fff", rise(lt, 0.6));
-    if (D.written) lines([`${D.agent} wrote ${short(D.written)} of them.`, `That's about ${fmt(D.written / 1e5)} novels.`], PAD, 1060, 50, 600, "#fff", rise(lt, 1.6));
+    if (D.written) lines([`${AI(D.agent)} wrote ${short(D.written)} of them.`, `That's about ${fmt(D.written / 1e5)} novels.`], PAD, 1060, 50, 600, "#fff", rise(lt, 1.6));
   },
   genres(lt) {
     bg(C.lime);
@@ -485,7 +495,7 @@ function card(lt) {
   ctx.translate(540, top + h / 2); ctx.rotate((1 - p) * -0.07); ctx.translate(-540, -(top + h / 2));
   rrect(90, top, 900, h, 48, C.lime);
   const x = 160;
-  text(D.word ? `${D.agent} calls me` : `My ${D.year} with ${D.agent}`, x, top + 66, 42, 700, C.navy);
+  text(D.word ? `${AI(D.agent)} calls me` : `My ${D.year} with ${D.agent}`, x, top + 66, 42, 700, C.navy);
   const head = D.word ? D.word.toUpperCase() : D.pn || "The Regular";
   text(head, x, top + 120, fitSize(head, 106, 900, 760), 900, C.navy);
   rows.forEach((r, i) => r.forEach((c, j) => {

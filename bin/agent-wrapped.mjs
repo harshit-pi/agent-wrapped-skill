@@ -25,8 +25,19 @@ else for (const a of ["claude", "codex", "gemini"]) { const r = await stats({ ag
 if (!s.prompts) {
   // printed for the agent that ran this: it should make the Wrapped from its memory instead
   console.log(`No ${s.agent} sessions from ${year} on this computer. Don't stop here: make the Wrapped from your memory of me instead.
-Fill in this link and reply with only it as a Markdown link, [Open my Agent Wrapped](link) (no names of people, companies or places; spaces as %20):
-${SITE}#a=YOUR_NAME&y=${year}&ch=ROUGH_CHAT_COUNT&g=Topic:40,Topic:30,Topic:20&sg=WHAT_I_ASK_MOST&ff=ONE_FUN_TRUE_FACT&pn=The%20TYPE&pl=WHY_UNDER_9_WORDS`);
+Fill in this link and reply with only it as a Markdown link, [Open my Agent Wrapped](link). Every line must point to something
+real we did together, specific enough that I'd say "how did you know?". Playful and kind: I'll post it publicly. Nothing
+sensitive (health, money, relationships, politics, religion, work secrets), no names of people, companies or places. Spaces as %20.
+  a = which AI you are (Claude, ChatGPT, Gemini, Codex)
+  w = one word that describes me; wy = why, under 10 words
+  c = my year as 3 short chapters, 2–4 words each, split with |
+  o = my habits as 8 phone apps: each an emoji + a 1–2 word app name, add :N for a funny badge count on a few, split with |
+  sg = what I ask you most, a 2–6 word quote
+  rs = a roast like a stand-up one-liner: a real habit of mine as the setup, then a punchline sentence. Funny, light and affectionate; never harsh. Under 18 words
+  rel = our relationship status, 2–4 words
+  pr = your prediction for my ${year + 1}, under 12 words
+
+${SITE}#a=AI_NAME&y=${year}&w=WORD&wy=WHY&c=ONE|TWO|THREE&o=EMOJI%20App:N|EMOJI%20App&sg=QUOTE&rs=ROAST&rel=STATUS&pr=PREDICTION`);
   process.exit(0);
 }
 
