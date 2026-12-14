@@ -78,18 +78,19 @@ const YEAR = new Date().getFullYear();
 const PROMPT = `Make my Agent Wrapped ${YEAR}. Don't ask me anything first.
 
 If you are a coding agent on my own computer (Claude Code, Codex, Gemini CLI), run: npx -y github:harshit-pi/agent-wrapped-skill
-and give me the link it prints.
+and do what it prints.
 
-In a chat app, or if that command finds no sessions, don't run anything: use your memory and our past chats (search them if you can) to fill in the link below. Reply with only this Markdown link, so it can be tapped: [Open my Agent Wrapped](the filled-in link)
-a = your name: ChatGPT, Claude or Gemini
-ch = roughly how many chats we've had this year (a number)
-g = my 3 top topics, 1–2 words each, with a rough % each
-sg = the thing I ask you most, as a short quote of 2–6 words
-ff = one funny, true fact about how I use you, under 12 words
-pn = my user type as "The …" (2–3 words), pl = why, under 9 words
-No names of people, companies or places. Write spaces as %20.
+In a chat app, or if that command finds no sessions, don't run anything. Use your memory and our past chats (search them if you can) and fill in the link below. Be specific to me, playful and kind: I'll post this publicly. Nothing sensitive (health, money, relationships, politics, religion, work secrets) and no names of people, companies or places.
+w = one word that describes me; wy = why, under 10 words
+c = my year as 3 short chapters, 2–4 words each, split with |
+sg = what I ask you most, a 2–6 word quote
+rs = a gentle roast of me, under 16 words
+rel = our relationship status, 2–4 words
+pr = your prediction for my ${YEAR + 1}, under 12 words
+ch = roughly how many chats we've had this year
+Write spaces as %20. Reply with only this Markdown link, so it can be tapped: [Open my Agent Wrapped](the filled-in link)
 
-${SITE}#a=NAME&y=${YEAR}&ch=NUMBER&g=Topic:40,Topic:30,Topic:20&sg=QUOTE&ff=FACT&pn=TYPE&pl=WHY`;
+${SITE}#a=YOUR_NAME&y=${YEAR}&ch=NUMBER&w=WORD&wy=WHY&c=ONE|TWO|THREE&sg=QUOTE&rs=ROAST&rel=STATUS&pr=PREDICTION`;
 
 // ---------- data from the link ----------
 function parse(hash) {
@@ -106,7 +107,10 @@ function parse(hash) {
     chats: num("ch"), song: str("sg", 48).replace(/^["“”']+|["“”']+$/g, ""), songCount: num("sc"),
     total: num("tk"), written: num("tw"), genres: list("g").slice(0, 3), apps: list("ap").slice(0, 5),
     hours: hours.length === 24 ? hours : null, peak: num("ph"), night: num("ns"),
-    fact: str("ff", 90), pn: str("pn", 26) || "The Regular", pl: str("pl", 60),
+    fact: str("ff", 90), pn: str("pn", 26), pl: str("pl", 60),
+    word: str("w", 18).replace(/[^\p{L}\p{N}'’ -]/gu, ""), why: str("wy", 70),
+    chapters: (q.get("c") ?? "").split("|").map((x) => x.trim().slice(0, 30)).filter(Boolean).slice(0, 3),
+    roast: str("rs", 110), rel: str("rel", 30), predict: str("pr", 80),
   };
 }
 
@@ -173,6 +177,7 @@ const SCENE = {
     text(`Your ${D.year} with ${D.agent}`, PAD, 640, 54, 700, "#fff", rise(lt, 0.1));
     const a = pop(lt, 0.35);
     text("Agent", PAD, 720, 210, 900, C.lime, a); text("Wrapped", PAD, 920, 210, 900, C.lime, a);
+    if (D.word) text("I've been paying attention.", PAD, 1160, 54, 700, "#fff", rise(lt, 0.9));
   },
   days(lt) {
     bg(C.lime);
@@ -272,6 +277,80 @@ const SCENE = {
     });
     ["12a", "6a", "12p", "6p", "11p"].forEach((l, i) => text(l, PAD + i * (TW / 4), 1625, 34, 700, "rgba(255,255,255,.55)", rise(lt, 0.6), i === 0 ? "left" : i === 4 ? "right" : "center"));
   },
+  word(lt) {
+    bg(C.yellow);
+    const [x, y] = drift(lt, 40, 30, 0.8); circle(900 + x, 1700 + y, 520, "#ffe27a");
+    lines(["If I had to pick", "one word for you…"], PAD, 420, 64, 800, C.ink, rise(lt, 0.15));
+    const w = D.word.toUpperCase(), size = fitSize(w, 260, 900);
+    // letters drop in one by one
+    font(size, 900);
+    let cx = PAD;
+    [...w].forEach((ch, i) => {
+      const at = 0.7 + i * 0.07, p = outBack((lt - at) / 0.4);
+      text(ch, cx, 640 - (1 - p) * 160, size, 900, C.ink, { a: clamp((lt - at) / 0.12) });
+      font(size, 900); cx += ctx.measureText(ch).width;
+    });
+    if (D.why) lines(wrap(D.why, 50, 600), PAD, 640 + size + 50, 50, 600, C.ink, rise(lt, 0.9 + w.length * 0.07));
+  },
+  chapters(lt) {
+    bg(C.teal);
+    text(`Your ${D.year}, in three chapters`, PAD, 330, fitSize(`Your ${D.year}, in three chapters`, 54, 700), 700, C.ink, rise(lt, 0.15));
+    D.chapters.forEach((c, i) => {
+      const a = slide(lt, 0.4 + i * 0.45, -300), y = 520 + i * 330;
+      if (a.a <= 0) return;
+      ctx.save(); ctx.globalAlpha = a.a; ctx.translate(a.dx, 0);
+      rrect(PAD, y, TW, 280, 40, C.ink);
+      text(`CHAPTER ${i + 1}`, PAD + 60, y + 48, 34, 800, C.lime);
+      const size = fitSize(c, 84, 900, TW - 120);
+      text(c, PAD + 60, y + 110, size, 900, "#fff");
+      ctx.restore();
+    });
+  },
+  roast(lt) {
+    bg("#1a0b00");
+    // flames: warm circles flickering along the bottom
+    for (let i = 0; i < 9; i++) {
+      const fx = i * 135, r = 260 + Math.sin(lt * 6 + i * 1.7) * 40 + (i % 3) * 50;
+      circle(fx, 1980, r, i % 2 ? "rgba(255,122,47,.55)" : "rgba(255,59,48,.45)");
+    }
+    text("Permission to roast you?", PAD, 380, 54, 700, "#fff", rise(lt, 0.15));
+    text("Granted.", PAD, 450, 54, 800, C.orange, rise(lt, 0.7));
+    const ls = (() => { let size = 92, l = wrap(D.roast, size, 900); while (l.length > 6 && size > 60) { size -= 6; l = wrap(D.roast, size, 900); } return [l, size]; })();
+    const [rl, size] = ls, total = D.roast.length, shown = Math.floor(clamp((lt - 1.0) / 1.5) * total);
+    // typed out, character by character
+    let left = shown;
+    rl.forEach((line, i) => {
+      const part = line.slice(0, Math.max(0, left)); left -= line.length + 1;
+      if (part) text(part, PAD, 600 + i * size * 1.05, size, 900, "#fff");
+    });
+  },
+  rel(lt) {
+    bg(C.pink);
+    text("Our relationship status", PAD, 380, 54, 700, C.ink, rise(lt, 0.15));
+    let size = 150, ls = wrap(D.rel, size, 900);
+    while (ls.length > 2 && size > 80) { size -= 10; ls = wrap(D.rel, size, 900); }
+    lines(ls, PAD, 460, size, 900, C.ink, pop(lt, 0.5), 1.0);
+    // a heart that beats
+    const beat = 1 + 0.08 * Math.max(0, Math.sin(lt * 7)) * clamp((lt - 0.8) / 0.3), s = 9 * beat * outBack((lt - 0.6) / 0.6);
+    if (s > 0) {
+      ctx.save(); ctx.translate(540, 1330); ctx.scale(s, s); ctx.fillStyle = C.ink;
+      ctx.beginPath(); ctx.moveTo(0, 30);
+      ctx.bezierCurveTo(-50, -5, -40, -45, 0, -25); ctx.bezierCurveTo(40, -45, 50, -5, 0, 30);
+      ctx.fill(); ctx.restore();
+    }
+  },
+  predict(lt) {
+    bg(C.violet);
+    let seed = 3; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 40; i++) {
+      const x = rnd() * W, y = rnd() * H, ph = rnd() * 6, r = 3 + rnd() * 6;
+      circle(x, y, r * (0.4 + 0.6 * Math.abs(Math.sin(lt * 2 + ph))), "rgba(255,255,255,.7)");
+    }
+    text(`My prediction for ${D.year + 1}`, PAD, 380, 54, 700, C.lime, rise(lt, 0.15));
+    let size = 110, ls = wrap(D.predict, size, 900);
+    while (ls.length > 5 && size > 64) { size -= 8; ls = wrap(D.predict, size, 900); }
+    lines(ls, PAD, 470, size, 900, "#fff", rise(lt, 0.6, 0.6, 60), 1.04);
+  },
   fact(lt) {
     bg(C.orange);
     const [x, y] = drift(lt, 50, 40, 1); circle(190 + x, 1600 + y, 450, "#ff9a5c");
@@ -284,6 +363,7 @@ const SCENE = {
     bg(C.navy);
     let [x, y] = drift(lt, 70, 50, 1); circle(130 + x, 170 + y, 550, C.pink);
     [x, y] = drift(lt + 1, 60, 70, 1.2); circle(1060 + x, 1720 + y, 400, C.lime);
+    if (D.word) return card(lt + 2.9);
     const out = 1 - outCubic((lt - 3.0) / 0.5);
     if (out > 0) {
       ctx.save(); ctx.globalAlpha = out;
@@ -303,6 +383,13 @@ function card(lt) {
   const p = outBack((lt - 3.2) / 0.7), a = clamp((lt - 3.2) / 0.2);
   if (a <= 0) return;
   const cells = [];
+  if (D.word) {
+    if (D.rel) cells.push([D.rel, "our status"]);
+    if (D.song) cells.push([`“${title(D.song)}”`, "asked most"]);
+    if (D.prompts) cells.push([fmt(D.prompts), "prompts"]);
+    if (D.total) cells.push([short(D.total), "tokens"]);
+    if (D.chapters[2]) cells.push([D.chapters[2], "chapter 3"]);
+  } else {
   if (D.days) cells.push([fmt(D.days), "days active"]);
   if (D.prompts) cells.push([fmt(D.prompts), "prompts"]); else if (D.chats) cells.push([fmt(D.chats), "chats"]);
   if (D.total) cells.push([short(D.total), "tokens"]);
@@ -310,6 +397,7 @@ function card(lt) {
   if (D.genres[0]) cells.push([D.genres[0].name, D.prompts ? "top genre" : "top topic"]);
   if (D.apps[0]) cells.push([D.apps[0].name, "top app"]);
   if (D.song) cells.push([`“${title(D.song)}”`, D.songCount ? `typed ${fmt(D.songCount)} times` : "asked most"]);
+  }
   // lay cells out two to a row; a value too wide for half a row takes a whole one
   const rows = [], half = (TW - 140 - 60) / 2;
   let row = [];
@@ -324,8 +412,9 @@ function card(lt) {
   ctx.translate(540, top + h / 2); ctx.rotate((1 - p) * -0.07); ctx.translate(-540, -(top + h / 2));
   rrect(90, top, 900, h, 48, C.lime);
   const x = 160;
-  text(`My ${D.year} with ${D.agent}`, x, top + 66, 42, 700, C.navy);
-  text(D.pn, x, top + 120, fitSize(D.pn, 106, 900, 760), 900, C.navy);
+  text(D.word ? `${D.agent} calls me` : `My ${D.year} with ${D.agent}`, x, top + 66, 42, 700, C.navy);
+  const head = D.word ? D.word.toUpperCase() : D.pn || "The Regular";
+  text(head, x, top + 120, fitSize(head, 106, 900, 760), 900, C.navy);
   rows.forEach((r, i) => r.forEach((c, j) => {
     const cx = x + j * (half + 60), cy = top + 290 + i * 168;
     text(c[0], cx, cy, r.length === 1 ? fitSize(c[0], 80, 900, 760) : 80, 900, C.navy);
@@ -339,16 +428,19 @@ function card(lt) {
 }
 
 function plan() {
-  const want = ["intro", D.days && "days", (D.prompts || D.chats) && "count", D.song && "song", D.total && "tokens",
-    D.genres.length >= 2 && "genres", D.apps.length >= 2 && "apps", D.hours && "hours", D.fact && "fact", "persona"].filter(Boolean);
+  const fun = !!D.word;
+  const want = ["intro", D.word && "word", D.chapters.length === 3 && "chapters", !fun && D.days && "days",
+    (D.prompts || (D.chats && !fun)) && "count", D.song && "song", D.roast && "roast", D.total && "tokens",
+    !D.chapters.length && D.genres.length >= 2 && "genres", D.rel && "rel", D.predict && "predict",
+    D.apps.length >= 2 && "apps", D.hours && "hours", D.fact && "fact", "persona"].filter(Boolean);
+  const dur = (id) => id === "intro" ? 2 : id === "persona" ? (fun ? 5.5 : 6.5) : id === "roast" ? 4 : 3;
   // keep it under 30 s for stories: drop the least personal screens first
-  for (const drop of ["hours", "apps", "days", "tokens"]) {
-    const len = 2 + (want.length - 2) * 3 + 6;
-    if (len <= 30) break;
+  for (const drop of ["hours", "apps", "days", "genres", "fact", "tokens", "count", "predict"]) {
+    if (want.reduce((a, id) => a + dur(id), 0) <= 30) break;
     const i = want.indexOf(drop); if (i >= 0) want.splice(i, 1);
   }
   let t = 0;
-  SCENES = want.map((id) => { const d = id === "intro" ? 2 : id === "persona" ? 6.5 : 3; const s = [id, t, d]; t += d; return s; });
+  SCENES = want.map((id) => { const d = dur(id); const s = [id, t, d]; t += d; return s; });
   DURATION = t;
 }
 
